@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  VERIFIER
+  VIEWER
+}
+
+enum VillageStatus {
+  DRAFT
+  PUBLISHED
+  VERIFIED
+  ARCHIVED
+}
+
+enum NameType {
+  ALTERNATIVE
+  TRANSLITERATION
+  FORMER
+  HISTORICAL
+}
+
+model User {
+ id String @id @default(uuid())
+ email String @unique
+ passwordHash String
+ role Role @default(VIEWER)
+ createdAt DateTime @default(now())
+ logs AuditLog[]
+}
+model Village {
+ id String @id @default(uuid())
+ slug String @unique
+ currentNameAr String
+ currentNameEn String?
+ meaningOrigin String?
+ governorate String
+ municipality String?
+ locationDescription String?
+ latitude Float?
+ longitude Float?
+ elevationMeters Float?
+ areaKm2 Float?
+ historicalOverview String?
+ status VillageStatus @default(DRAFT)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ names VillageName[]
+ populations PopulationRecord[]
+ events HistoricalEvent[]
+ landmarks Landmark[]
+ economies EconomyItem[]
+ facilities PublicFacility[]
+ @@index([governorate,status])
+ @@index([currentNameAr])
+}
+model VillageName {
+ id String @id @default(uuid())
+ villageId String
+ village Village @relation(fields:[villageId],references:[id],onDelete:Cascade)
+ name String
+ type NameType
+ language String?
+ source String?
+ @@index([villageId])
+}
+model PopulationRecord {
+ id String @id @default(uuid())
+ villageId String
+ village Village @relation(fields:[villageId],references:[id],onDelete:Cascade)
+ year Int
+ population Int
+ source String
+ notes String?
+ createdAt DateTime @default(now())
+ @@unique([villageId,year,source])
+ @@index([villageId,year])
+}
+model HistoricalEvent {
+ id String @id @default(uuid())
+ villageId String
+ village Village @relation(fields:[villageId],references:[id],onDelete:Cascade)
+ title String
+ year Int?
+ description String
+ source String?
+ @@index([villageId,year])
+}
+model Landmark {
+ id String @id @default(uuid())
+ villageId String
+ village Village @relation(fields:[villageId],references:[id],onDelete:Cascade)
+ name String
+ category String
+ description String?
+ source String?
+ latitude Float?
+ longitude Float?
+ @@index([villageId])
+}
+model EconomyItem {
+ id String @id @default(uuid())
+ villageId String
+ village Village @relation(fields:[villageId],references:[id],onDelete:Cascade)
+ name String
+ category String
+ description String?
+ source String?
+ @@index([villageId])
+}
+model PublicFacility {
+ id String @id @default(uuid())
+ villageId String
+ village Village @relation(fields:[villageId],references:[id],onDelete:Cascade)
+ name String
+ category String
+ description String?
+ address String?
+ @@index([villageId])
+}
+model AuditLog {
+ id String @id @default(uuid())
+ entityType String
+ entityId String
+ action String
+ userId String
+ user User @relation(fields:[userId],references:[id])
+ before Json?
+ after Json?
+ createdAt DateTime @default(now())
+ @@index([entityType,entityId,createdAt])
+}
