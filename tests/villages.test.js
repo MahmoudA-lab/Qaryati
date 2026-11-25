@@ -1,4 +1,3 @@
-
 const request = require('supertest');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -63,20 +62,39 @@ describe('Villages API', () => {
   });
 
   afterAll(async () => {
+    const testUsers = await prisma.user.findMany({
+      where: {
+        email: {
+          startsWith: prefix
+        }
+      },
+      select: {
+        id: true
+      }
+    });
+
     await prisma.auditLog.deleteMany({
       where: {
         userId: {
-          in: [admin.id, editor.id, verifier.id, viewer.id]
+          in: testUsers.map(user => user.id)
         }
       }
     });
 
     await prisma.village.deleteMany({
-      where: { slug: { startsWith: prefix } }
+      where: {
+        slug: {
+          startsWith: prefix
+        }
+      }
     });
 
     await prisma.user.deleteMany({
-      where: { email: { startsWith: prefix } }
+      where: {
+        email: {
+          startsWith: prefix
+        }
+      }
     });
 
     await prisma.$disconnect();
@@ -88,6 +106,7 @@ describe('Villages API', () => {
         .get('/api/v1/villages');
 
       expect(response.status).toBe(200);
+
       expect(response.body.data.some(
         village => village.id === publishedVillage.id
       )).toBe(true);
@@ -98,6 +117,7 @@ describe('Villages API', () => {
         .get('/api/v1/villages');
 
       expect(response.status).toBe(200);
+
       expect(response.body.data.some(
         village => village.id === draftVillage.id
       )).toBe(false);
@@ -109,6 +129,7 @@ describe('Villages API', () => {
         .set('Authorization', `Bearer ${tokenFor(admin)}`);
 
       expect(response.status).toBe(200);
+
       expect(response.body.data.some(
         village => village.id === draftVillage.id
       )).toBe(true);
@@ -190,6 +211,7 @@ describe('Villages API', () => {
       `;
 
       expect(nablus).toBeDefined();
+
       expect(nablus.total_population).toBe(
         Number(expectedTotal[0].total)
       );
@@ -306,7 +328,9 @@ describe('Villages API', () => {
       const response = await request(app)
         .patch(`/api/v1/villages/${publishedVillage.id}`)
         .set('Authorization', `Bearer ${tokenFor(editor)}`)
-        .send({ currentNameEn: 'Updated Village' });
+        .send({
+          currentNameEn: 'Updated Village'
+        });
 
       expect(response.status).toBe(200);
       expect(response.body.data.currentNameEn).toBe('Updated Village');
@@ -327,7 +351,9 @@ describe('Villages API', () => {
       const response = await request(app)
         .patch('/api/v1/villages/nonexistent-id')
         .set('Authorization', `Bearer ${tokenFor(admin)}`)
-        .send({ currentNameEn: 'Updated' });
+        .send({
+          currentNameEn: 'Updated'
+        });
 
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe('NOT_FOUND');
@@ -339,7 +365,9 @@ describe('Villages API', () => {
       const response = await request(app)
         .patch(`/api/v1/villages/${draftVillage.id}/status`)
         .set('Authorization', `Bearer ${tokenFor(verifier)}`)
-        .send({ status: 'VERIFIED' });
+        .send({
+          status: 'VERIFIED'
+        });
 
       expect(response.status).toBe(200);
       expect(response.body.data.status).toBe('VERIFIED');
@@ -349,7 +377,9 @@ describe('Villages API', () => {
       const response = await request(app)
         .patch(`/api/v1/villages/${draftVillage.id}/status`)
         .set('Authorization', `Bearer ${tokenFor(editor)}`)
-        .send({ status: 'PUBLISHED' });
+        .send({
+          status: 'PUBLISHED'
+        });
 
       expect(response.status).toBe(403);
       expect(response.body.error.code).toBe('FORBIDDEN');
@@ -359,7 +389,9 @@ describe('Villages API', () => {
       const response = await request(app)
         .patch(`/api/v1/villages/${draftVillage.id}/status`)
         .set('Authorization', `Bearer ${tokenFor(admin)}`)
-        .send({ status: 'INVALID' });
+        .send({
+          status: 'INVALID'
+        });
 
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
@@ -369,11 +401,12 @@ describe('Villages API', () => {
       const response = await request(app)
         .patch('/api/v1/villages/nonexistent-id/status')
         .set('Authorization', `Bearer ${tokenFor(admin)}`)
-        .send({ status: 'PUBLISHED' });
+        .send({
+          status: 'PUBLISHED'
+        });
 
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe('NOT_FOUND');
     });
   });
 });
-
