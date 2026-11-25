@@ -11,6 +11,10 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "node prisma/seed.js"
   },
+  "jest": {
+    "testEnvironment": "node",
+    "setupFiles": ["<rootDir>/tests/setup.js"]
+  },
   "dependencies": {
     "@prisma/client": "^6.9.0",
     "bcryptjs": "^2.4.3",
