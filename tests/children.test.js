@@ -1,4 +1,3 @@
-
 const request = require('supertest');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -41,7 +40,9 @@ const resources = [
       language: 'English',
       source: 'Test source'
     },
-    update: { name: 'Updated Village Name' }
+    update: {
+      name: 'Updated Village Name'
+    }
   },
   {
     name: 'populations',
@@ -51,7 +52,9 @@ const resources = [
       source: 'Test census',
       notes: 'Initial record'
     },
-    update: { notes: 'Updated record' }
+    update: {
+      notes: 'Updated record'
+    }
   },
   {
     name: 'events',
@@ -61,7 +64,9 @@ const resources = [
       description: 'A historical event used for API testing',
       source: 'Test source'
     },
-    update: { title: 'Updated Historical Event' }
+    update: {
+      title: 'Updated Historical Event'
+    }
   },
   {
     name: 'landmarks',
@@ -72,7 +77,9 @@ const resources = [
       latitude: 32.2,
       longitude: 35.2
     },
-    update: { name: 'Updated Landmark' }
+    update: {
+      name: 'Updated Landmark'
+    }
   },
   {
     name: 'economy',
@@ -81,7 +88,9 @@ const resources = [
       category: 'Agriculture',
       description: 'Test economic activity'
     },
-    update: { name: 'Updated Olive Farming' }
+    update: {
+      name: 'Updated Olive Farming'
+    }
   },
   {
     name: 'facilities',
@@ -90,7 +99,9 @@ const resources = [
       category: 'Education',
       address: 'Test address'
     },
-    update: { name: 'Updated Test School' }
+    update: {
+      name: 'Updated Test School'
+    }
   }
 ];
 
@@ -121,21 +132,53 @@ describe('Village Children API', () => {
     });
   });
 
+  beforeEach(async () => {
+    if (village) {
+      await prisma.village.update({
+        where: {
+          id: village.id
+        },
+        data: {
+          status: 'PUBLISHED'
+        }
+      });
+    }
+  });
+
   afterAll(async () => {
+    const testUsers = await prisma.user.findMany({
+      where: {
+        email: {
+          startsWith: prefix
+        }
+      },
+      select: {
+        id: true
+      }
+    });
+
     await prisma.auditLog.deleteMany({
       where: {
         userId: {
-          in: [admin.id, editor.id, viewer.id]
+          in: testUsers.map(user => user.id)
         }
       }
     });
 
     await prisma.village.deleteMany({
-      where: { slug: { startsWith: prefix } }
+      where: {
+        slug: {
+          startsWith: prefix
+        }
+      }
     });
 
     await prisma.user.deleteMany({
-      where: { email: { startsWith: prefix } }
+      where: {
+        email: {
+          startsWith: prefix
+        }
+      }
     });
 
     await prisma.$disconnect();
@@ -182,7 +225,6 @@ describe('Village Children API', () => {
         const baseUrl =
           `/api/v1/villages/${village.id}/${resource.name}`;
 
-        // Create
         const created = await request(app)
           .post(baseUrl)
           .set('Authorization', `Bearer ${tokenFor(admin)}`)
@@ -193,17 +235,21 @@ describe('Village Children API', () => {
 
         const recordId = created.body.data.id;
 
-        // Village must become DRAFT after creation.
         const afterCreate = await prisma.village.findUnique({
-          where: { id: village.id }
+          where: {
+            id: village.id
+          }
         });
 
         expect(afterCreate.status).toBe('DRAFT');
 
-        // Update
         await prisma.village.update({
-          where: { id: village.id },
-          data: { status: 'PUBLISHED' }
+          where: {
+            id: village.id
+          },
+          data: {
+            status: 'PUBLISHED'
+          }
         });
 
         const updated = await request(app)
@@ -214,15 +260,20 @@ describe('Village Children API', () => {
         expect(updated.status).toBe(200);
 
         const afterUpdate = await prisma.village.findUnique({
-          where: { id: village.id }
+          where: {
+            id: village.id
+          }
         });
 
         expect(afterUpdate.status).toBe('DRAFT');
 
-        // Delete
         await prisma.village.update({
-          where: { id: village.id },
-          data: { status: 'PUBLISHED' }
+          where: {
+            id: village.id
+          },
+          data: {
+            status: 'PUBLISHED'
+          }
         });
 
         const deleted = await request(app)
@@ -232,12 +283,13 @@ describe('Village Children API', () => {
         expect(deleted.status).toBe(204);
 
         const afterDelete = await prisma.village.findUnique({
-          where: { id: village.id }
+          where: {
+            id: village.id
+          }
         });
 
         expect(afterDelete.status).toBe('DRAFT');
 
-        // Verify audit records.
         const logs = await prisma.auditLog.findMany({
           where: {
             entityId: recordId,
@@ -259,7 +311,9 @@ describe('Village Children API', () => {
       const response = await request(app)
         .patch(`/api/v1/villages/${village.id}/names/nonexistent-id`)
         .set('Authorization', `Bearer ${tokenFor(admin)}`)
-        .send({ name: 'Updated Name' });
+        .send({
+          name: 'Updated Name'
+        });
 
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe('NOT_FOUND');
@@ -286,13 +340,17 @@ describe('Village Children API', () => {
       const response = await request(app)
         .patch(`/api/v1/villages/${village.id}/names/${item.id}`)
         .set('Authorization', `Bearer ${tokenFor(admin)}`)
-        .send({ name: 'Unauthorized Update' });
+        .send({
+          name: 'Unauthorized Update'
+        });
 
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe('NOT_FOUND');
 
       const unchanged = await prisma.villageName.findUnique({
-        where: { id: item.id }
+        where: {
+          id: item.id
+        }
       });
 
       expect(unchanged.name).toBe('Another Village Name');
@@ -315,7 +373,9 @@ describe('Village Children API', () => {
       expect(response.body.error.code).toBe('NOT_FOUND');
 
       const stillExists = await prisma.villageName.findUnique({
-        where: { id: item.id }
+        where: {
+          id: item.id
+        }
       });
 
       expect(stillExists).not.toBeNull();
@@ -363,9 +423,10 @@ describe('Village Children API', () => {
 
       expect(response.status).toBe(403);
 
-      // Verify that the record still exists.
       const stillExists = await prisma.villageName.findUnique({
-        where: { id: item.id }
+        where: {
+          id: item.id
+        }
       });
 
       expect(stillExists).not.toBeNull();
@@ -460,4 +521,3 @@ describe('Village Children API', () => {
     });
   });
 });
-
