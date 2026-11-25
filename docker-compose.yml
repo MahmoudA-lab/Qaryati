@@ -6,16 +6,20 @@ services:
       POSTGRES_USER: qaryati
       POSTGRES_PASSWORD: qaryati_dev_password
       POSTGRES_DB: qaryati
-    ports: ["5432:5432"]
-    volumes: ["pgdata:/var/lib/postgresql/data"]
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - "pgdata:/var/lib/postgresql/data"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U qaryati -d qaryati"]
       interval: 5s
       retries: 10
+
   api:
     build: .
     restart: unless-stopped
-    ports: ["8000:8000"]
+    ports:
+      - "8000:8000"
     environment:
       DATABASE_URL: postgresql://qaryati:qaryati_dev_password@db:5432/qaryati?schema=public
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
@@ -23,6 +27,8 @@ services:
       PORT: 8000
       CORS_ORIGIN: http://localhost:3000
     depends_on:
-      db: {condition: service_healthy}
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
