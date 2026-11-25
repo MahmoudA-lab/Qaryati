@@ -1,4 +1,3 @@
-
 const request = require('supertest');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -38,9 +37,30 @@ describe('Authentication and Authorization API', () => {
   });
 
   afterAll(async () => {
+    const testUsers = await prisma.user.findMany({
+      where: {
+        email: {
+          startsWith: emailPrefix
+        }
+      },
+      select: {
+        id: true
+      }
+    });
+
+    await prisma.auditLog.deleteMany({
+      where: {
+        userId: {
+          in: testUsers.map(user => user.id)
+        }
+      }
+    });
+
     await prisma.user.deleteMany({
       where: {
-        email: { startsWith: emailPrefix }
+        email: {
+          startsWith: emailPrefix
+        }
       }
     });
 
@@ -62,7 +82,10 @@ describe('Authentication and Authorization API', () => {
     test('rejects an incorrect password', async () => {
       const response = await request(app)
         .post('/api/v1/auth/login')
-        .send({ email: admin.email, password: 'WrongPassword123!' });
+        .send({
+          email: admin.email,
+          password: 'WrongPassword123!'
+        });
 
       expect(response.status).toBe(401);
       expect(response.body.error.code).toBe('INVALID_CREDENTIALS');
@@ -71,7 +94,10 @@ describe('Authentication and Authorization API', () => {
     test('rejects an unknown email', async () => {
       const response = await request(app)
         .post('/api/v1/auth/login')
-        .send({ email: 'unknown@test.local', password });
+        .send({
+          email: 'unknown@test.local',
+          password
+        });
 
       expect(response.status).toBe(401);
       expect(response.body.error.code).toBe('INVALID_CREDENTIALS');
@@ -80,7 +106,10 @@ describe('Authentication and Authorization API', () => {
     test('rejects an invalid email', async () => {
       const response = await request(app)
         .post('/api/v1/auth/login')
-        .send({ email: 'invalid-email', password });
+        .send({
+          email: 'invalid-email',
+          password
+        });
 
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
@@ -89,7 +118,10 @@ describe('Authentication and Authorization API', () => {
     test('rejects a password shorter than 8 characters', async () => {
       const response = await request(app)
         .post('/api/v1/auth/login')
-        .send({ email: admin.email, password: '1234567' });
+        .send({
+          email: admin.email,
+          password: '1234567'
+        });
 
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
@@ -111,7 +143,8 @@ describe('Authentication and Authorization API', () => {
 
   describe('GET /api/v1/auth/me', () => {
     test('rejects requests without a token', async () => {
-      const response = await request(app).get('/api/v1/auth/me');
+      const response = await request(app)
+        .get('/api/v1/auth/me');
 
       expect(response.status).toBe(401);
       expect(response.body.error.code).toBe('UNAUTHENTICATED');
@@ -151,7 +184,9 @@ describe('Authentication and Authorization API', () => {
         });
 
       expect(response.status).toBe(201);
-      expect(response.body.data.email).toBe(`${emailPrefix}-created@test.local`);
+      expect(response.body.data.email).toBe(
+        `${emailPrefix}-created@test.local`
+      );
       expect(response.body.data.role).toBe('VIEWER');
       expect(response.body.data.passwordHash).toBeUndefined();
     });
