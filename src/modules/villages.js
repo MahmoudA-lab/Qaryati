@@ -7,8 +7,7 @@ const { authenticate, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Optional authentication: allows public access,
-// but identifies the user when a valid token is provided.
+// Optional authentication
 function optionalAuthenticate(req, res, next) {
   if (!req.headers.authorization) {
     return next();
@@ -41,6 +40,270 @@ const view = {
   status: true,
   updatedAt: true
 };
+
+/**
+ * @swagger
+ * tags:
+ *   - name: Villages
+ *     description: Palestinian villages API
+ */
+
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     VillageSummary:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *         slug:
+ *           type: string
+ *           example: aqraba
+ *         currentNameAr:
+ *           type: string
+ *           example: عقربا
+ *         currentNameEn:
+ *           type: string
+ *           nullable: true
+ *           example: Aqraba
+ *         governorate:
+ *           type: string
+ *           example: Nablus
+ *         status:
+ *           type: string
+ *           enum: [DRAFT, PUBLISHED, VERIFIED, ARCHIVED]
+ *           example: PUBLISHED
+ *         updatedAt:
+ *           type: string
+ *           format: date-time
+ *
+ *     PaginationMeta:
+ *       type: object
+ *       properties:
+ *         page:
+ *           type: integer
+ *           example: 1
+ *         limit:
+ *           type: integer
+ *           example: 10
+ *         total:
+ *           type: integer
+ *           example: 25
+ *         pages:
+ *           type: integer
+ *           example: 3
+ *
+ *     ErrorResponse:
+ *       type: object
+ *       required: [error]
+ *       properties:
+ *         error:
+ *           type: object
+ *           required: [code, message]
+ *           properties:
+ *             code:
+ *               type: string
+ *             message:
+ *               type: string
+ *             details:
+ *               type: object
+ *               description: Optional error details, including validation errors
+ *               properties:
+ *                 formErrors:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                 fieldErrors:
+ *                   type: object
+ *                   additionalProperties:
+ *                     type: array
+ *                     items:
+ *                       type: string
+ *
+ *     PopulationStatistics:
+ *       type: object
+ *       properties:
+ *         governorate:
+ *           type: string
+ *           example: Nablus
+ *         total_population:
+ *           type: integer
+ *           format: int64
+ *           example: 15000
+ *
+ *     VillageDetails:
+ *       allOf:
+ *         - $ref: '#/components/schemas/VillageSummary'
+ *         - type: object
+ *           properties:
+ *             meaningOrigin:
+ *               type: string
+ *               nullable: true
+ *             municipality:
+ *               type: string
+ *               nullable: true
+ *             locationDescription:
+ *               type: string
+ *               nullable: true
+ *             latitude:
+ *               type: number
+ *               nullable: true
+ *             longitude:
+ *               type: number
+ *               nullable: true
+ *             elevationMeters:
+ *               type: number
+ *               nullable: true
+ *             areaKm2:
+ *               type: number
+ *               nullable: true
+ *             historicalOverview:
+ *               type: string
+ *               nullable: true
+ *             createdAt:
+ *               type: string
+ *               format: date-time
+ *             names:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/VillageName'
+ *             populations:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/PopulationRecord'
+ *             events:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/HistoricalEvent'
+ *             landmarks:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Landmark'
+ *             economies:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/EconomyItem'
+ *             facilities:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/PublicFacility'
+ */
+
+/**
+ * @swagger
+ * /api/v1/villages:
+ *   get:
+ *     summary: Get all villages
+ *     description: >
+ *       Returns a paginated list of villages with optional search,
+ *       filtering and sorting. Public users can only access
+ *       published and verified villages. Administrators can access
+ *       villages with all statuses.
+ *     tags: [Villages]
+ *     security:
+ *       - {}
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         description: Page number
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *
+ *       - in: query
+ *         name: limit
+ *         description: Number of villages per page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *
+ *       - in: query
+ *         name: search
+ *         description: Search by village name, slug or alternative name
+ *         schema:
+ *           type: string
+ *         example: Aqraba
+ *
+ *       - in: query
+ *         name: governorate
+ *         description: Filter villages by governorate
+ *         schema:
+ *           type: string
+ *         example: Nablus
+ *
+ *       - in: query
+ *         name: status
+ *         description: Filter villages by status, subject to user permissions
+ *         schema:
+ *           type: string
+ *           enum: [DRAFT, PUBLISHED, VERIFIED, ARCHIVED]
+ *
+ *       - in: query
+ *         name: sort
+ *         description: Field used to sort the results
+ *         schema:
+ *           type: string
+ *           enum: [currentNameAr, createdAt, updatedAt]
+ *           default: currentNameAr
+ *
+ *       - in: query
+ *         name: order
+ *         description: Sorting direction
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
+ *
+ *     responses:
+ *       200:
+ *         description: Villages retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/VillageSummary'
+ *                 meta:
+ *                   $ref: '#/components/schemas/PaginationMeta'
+ *
+ *       400:
+ *         description: Invalid query parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *             example:
+ *               error:
+ *                 code: VALIDATION_ERROR
+ *                 message: Invalid request data
+ *                 details:
+ *                   formErrors: []
+ *                   fieldErrors:
+ *                     page:
+ *                       - Number must be greater than or equal to 1
+ *
+ *       401:
+ *         description: Invalid authentication token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
 
 // GET all villages
 router.get('/', optionalAuthenticate, asyncHandler(async (req, res) => {
@@ -109,6 +372,41 @@ router.get('/', optionalAuthenticate, asyncHandler(async (req, res) => {
   });
 }));
 
+/**
+ * @swagger
+ * /api/v1/villages/stats/population:
+ *   get:
+ *     summary: Get population statistics
+ *     description: >
+ *       Returns total population grouped by governorate using
+ *       the latest population record of each published or verified village.
+ *     tags: [Villages]
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: Population statistics retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/PopulationStatistics'
+ *             example:
+ *               data:
+ *                 - governorate: Nablus
+ *                   total_population: 15000
+ *
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+
 // GET population statistics
 router.get('/stats/population', asyncHandler(async (req, res) => {
 
@@ -134,6 +432,65 @@ router.get('/stats/population', asyncHandler(async (req, res) => {
     }))
   });
 }));
+
+/**
+ * @swagger
+ * /api/v1/villages/{id}:
+ *   get:
+ *     summary: Get village by ID
+ *     description: >
+ *       Returns village details including alternative names,
+ *       population records, historical events, landmarks,
+ *       economic activities and facilities.
+ *       Public users can only access published and verified villages.
+ *     tags: [Villages]
+ *     security:
+ *       - {}
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Unique village ID
+ *         schema:
+ *           type: string
+ *
+ *     responses:
+ *       200:
+ *         description: Village retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   $ref: '#/components/schemas/VillageDetails'
+ *
+ *       401:
+ *         description: Invalid authentication token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *
+ *       404:
+ *         description: Village not found or not publicly accessible
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *             example:
+ *               error:
+ *                 code: NOT_FOUND
+ *                 message: Village not found
+ *
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
 
 // GET village by ID
 router.get('/:id', optionalAuthenticate, asyncHandler(async (req, res) => {
