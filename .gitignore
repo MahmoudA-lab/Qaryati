@@ -3,3 +3,6 @@ node_modules/
 coverage/
 *.log
 .DS_Store
+
+# Local database backup
+qaryati_backup.sql
