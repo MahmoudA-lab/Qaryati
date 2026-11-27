@@ -233,6 +233,9 @@ const view = {
  *     summary: Get all villages
  *     description: Returns a paginated list of villages. Public users can only see published and verified villages. Administrators can access other statuses.
  *     tags: [Villages]
+ *     security:
+ *       - bearerAuth: []
+ *       - {}
  *     parameters:
  *       - in: query
  *         name: page
@@ -334,8 +337,11 @@ const view = {
  * /api/v1/villages/{id}:
  *   get:
  *     summary: Get village details
- *     description: Returns village information and its related records.
+ *     description: Returns village information and its related records. Public users can access published and verified villages. Administrators can access other statuses.
  *     tags: [Villages]
+ *     security:
+ *       - bearerAuth: []
+ *       - {}
  *     parameters:
  *       - in: path
  *         name: id
