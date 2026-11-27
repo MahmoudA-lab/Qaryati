@@ -62,3 +62,14 @@ Layered modular monolith: Express endpoints route to domain operations and Prism
 - Generate required ERD, architecture diagram, three ADRs, and team PR evidence; assess privacy/security and service usage policies.
 
 This project is a substantial **working implementation to start from**, not a claim of complete grading compliance or a system verified end-to-end in Docker.
+
+## Geographic relationships between villages
+
+The API supports undirected relationships between villages. Each pair is stored in canonical village ID order, preventing duplicate A-B and B-A records.
+
+- `GET /api/v1/villages/:villageId/relations` — list visible relationships for a village.
+- `POST /api/v1/villages/:villageId/relations` — create a relationship (ADMIN or EDITOR).
+- `PATCH /api/v1/villages/:villageId/relations/:relationId` — update a relationship (ADMIN or EDITOR).
+- `DELETE /api/v1/villages/:villageId/relations/:relationId` — delete a relationship (ADMIN only).
+
+Creation, update, and deletion write audit log entries. The database migration is `20261126000000_add_village_relations`.
