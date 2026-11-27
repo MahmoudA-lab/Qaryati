@@ -4,7 +4,6 @@ const cors=require('cors');
 const helmet=require('helmet');
 const rateLimit=require('express-rate-limit');
 const morgan=require('morgan');
-const {Prisma}=require('@prisma/client');
 const {HttpError}=require('./lib/http');
 const app=express();app.disable('x-powered-by');
 app.use(helmet());
@@ -15,14 +14,13 @@ app.use(morgan('combined'));
 app.get('/health',(req,res)=>res.json({status:'ok',version:'v1'}));
 app.use('/api/v1/auth',require('./modules/auth'));
 app.use('/api/v1/villages',require('./modules/villages'));
+app.use('/api/v1/villages',require('./modules/geography'));
 app.use('/api/v1/villages/:villageId',require('./modules/children'));
 app.use('/api/v1/geocode',require('./modules/geocode'));
 app.use((req,res,next)=>next(new HttpError(404,'NOT_FOUND','Route not found')));
 app.use((err,req,res,next)=>{
- if(err instanceof Prisma.PrismaClientKnownRequestError){
-  if(err.code==='P2002') err=new HttpError(409,'CONFLICT','A record with these unique values already exists');
-  else if(err.code==='P2025') err=new HttpError(404,'NOT_FOUND','Record not found');
- }
+ if(err?.code==='P2002') err=new HttpError(409,'CONFLICT','A record with these unique values already exists');
+ else if(err?.code==='P2025') err=new HttpError(404,'NOT_FOUND','Record not found');
  if(err instanceof SyntaxError&&err.status===400&&'body' in err)err=new HttpError(400,'INVALID_JSON','Malformed JSON body');
  const status=err.status||500;
  if(status>=500) console.error(err);
