@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { audit } = require('../lib/audit');
@@ -41,6 +41,383 @@ const view = {
   status: true,
   updatedAt: true
 };
+
+/**
+ * @swagger
+ * tags:
+ *   name: Villages
+ *   description: Village information and management
+ */
+
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     VillageInput:
+ *       type: object
+ *       required:
+ *         - slug
+ *         - currentNameAr
+ *         - governorate
+ *       properties:
+ *         slug:
+ *           type: string
+ *           maxLength: 120
+ *           example: nablus
+ *         currentNameAr:
+ *           type: string
+ *           minLength: 2
+ *           maxLength: 200
+ *           example: نابلس
+ *         currentNameEn:
+ *           type: string
+ *           nullable: true
+ *           example: Nablus
+ *         meaningOrigin:
+ *           type: string
+ *           nullable: true
+ *         governorate:
+ *           type: string
+ *           example: نابلس
+ *         municipality:
+ *           type: string
+ *           nullable: true
+ *         locationDescription:
+ *           type: string
+ *           nullable: true
+ *         latitude:
+ *           type: number
+ *           minimum: -90
+ *           maximum: 90
+ *           nullable: true
+ *         longitude:
+ *           type: number
+ *           minimum: -180
+ *           maximum: 180
+ *           nullable: true
+ *         elevationMeters:
+ *           type: number
+ *           nullable: true
+ *         areaKm2:
+ *           type: number
+ *           minimum: 0
+ *           exclusiveMinimum: true
+ *           nullable: true
+ *         historicalOverview:
+ *           type: string
+ *           nullable: true
+ *       additionalProperties: false
+ *
+ *     VillageUpdate:
+ *       type: object
+ *       minProperties: 1
+ *       properties:
+ *         slug:
+ *           type: string
+ *           maxLength: 120
+ *           pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+ *         currentNameAr:
+ *           type: string
+ *           minLength: 2
+ *           maxLength: 200
+ *         currentNameEn:
+ *           type: string
+ *           nullable: true
+ *         meaningOrigin:
+ *           type: string
+ *           maxLength: 2000
+ *           nullable: true
+ *         governorate:
+ *           type: string
+ *           minLength: 2
+ *           maxLength: 100
+ *         municipality:
+ *           type: string
+ *           maxLength: 200
+ *           nullable: true
+ *         locationDescription:
+ *           type: string
+ *           maxLength: 2000
+ *           nullable: true
+ *         latitude:
+ *           type: number
+ *           minimum: -90
+ *           maximum: 90
+ *           nullable: true
+ *         longitude:
+ *           type: number
+ *           minimum: -180
+ *           maximum: 180
+ *           nullable: true
+ *         elevationMeters:
+ *           type: number
+ *           nullable: true
+ *         areaKm2:
+ *           type: number
+ *           minimum: 0
+ *           exclusiveMinimum: true
+ *           nullable: true
+ *         historicalOverview:
+ *           type: string
+ *           maxLength: 10000
+ *           nullable: true
+ *       additionalProperties: false
+ *
+ *     VillageSummary:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *         slug:
+ *           type: string
+ *         currentNameAr:
+ *           type: string
+ *         currentNameEn:
+ *           type: string
+ *           nullable: true
+ *         governorate:
+ *           type: string
+ *         status:
+ *           type: string
+ *           enum: [DRAFT, PUBLISHED, VERIFIED, ARCHIVED]
+ *         updatedAt:
+ *           type: string
+ *           format: date-time
+ *
+ *     PaginationMeta:
+ *       type: object
+ *       properties:
+ *         page:
+ *           type: integer
+ *         limit:
+ *           type: integer
+ *         total:
+ *           type: integer
+ *         pages:
+ *           type: integer
+ *
+ *     VillageListResponse:
+ *       type: object
+ *       properties:
+ *         data:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/VillageSummary'
+ *         meta:
+ *           $ref: '#/components/schemas/PaginationMeta'
+ *
+ *     PopulationStatistics:
+ *       type: object
+ *       properties:
+ *         governorate:
+ *           type: string
+ *         total_population:
+ *           type: integer
+ *
+ *     ErrorResponse:
+ *       type: object
+ *       properties:
+ *         error:
+ *           type: object
+ *           properties:
+ *             code:
+ *               type: string
+ *             message:
+ *               type: string
+ */
+
+/**
+ * @swagger
+ * /api/v1/villages:
+ *   get:
+ *     summary: Get all villages
+ *     description: Returns a paginated list of villages. Public users can only see published and verified villages. Administrators can access other statuses.
+ *     tags: [Villages]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by Arabic name, English name, slug, or alternative names.
+ *       - in: query
+ *         name: governorate
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [DRAFT, PUBLISHED, VERIFIED, ARCHIVED]
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [currentNameAr, createdAt, updatedAt]
+ *           default: currentNameAr
+ *       - in: query
+ *         name: order
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
+ *     responses:
+ *       200:
+ *         description: Villages retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/VillageListResponse'
+ *       400:
+ *         description: Invalid query parameters
+ *
+ *   post:
+ *     summary: Create a village
+ *     description: Creates a new village. Requires ADMIN or EDITOR role.
+ *     tags: [Villages]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/VillageInput'
+ *     responses:
+ *       201:
+ *         description: Village created successfully
+ *       400:
+ *         description: Invalid village data
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Insufficient permissions
+ *       409:
+ *         description: Village with these unique values already exists
+ */
+
+/**
+ * @swagger
+ * /api/v1/villages/stats/population:
+ *   get:
+ *     summary: Get population statistics by governorate
+ *     description: Calculates total population using the latest population record for each village.
+ *     tags: [Villages]
+ *     responses:
+ *       200:
+ *         description: Population statistics retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/PopulationStatistics'
+ */
+
+/**
+ * @swagger
+ * /api/v1/villages/{id}:
+ *   get:
+ *     summary: Get village details
+ *     description: Returns village information and its related records.
+ *     tags: [Villages]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Village details retrieved successfully
+ *       404:
+ *         description: Village not found
+ *
+ *   patch:
+ *     summary: Update village information
+ *     description: Updates village fields and changes its status to DRAFT. Requires ADMIN or EDITOR role.
+ *     tags: [Villages]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/VillageUpdate'
+ *     responses:
+ *       200:
+ *         description: Village updated successfully
+ *       400:
+ *         description: Invalid update data
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Insufficient permissions
+ *       404:
+ *         description: Village not found
+ */
+
+/**
+ * @swagger
+ * /api/v1/villages/{id}/status:
+ *   patch:
+ *     summary: Change village status
+ *     description: Changes the publication or verification status. Requires ADMIN or VERIFIER role.
+ *     tags: [Villages]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - status
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 enum: [DRAFT, PUBLISHED, VERIFIED, ARCHIVED]
+ *     responses:
+ *       200:
+ *         description: Village status updated successfully
+ *       400:
+ *         description: Invalid status
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Insufficient permissions
+ *       404:
+ *         description: Village not found
+ */
 
 // GET all villages
 router.get('/', optionalAuthenticate, asyncHandler(async (req, res) => {
