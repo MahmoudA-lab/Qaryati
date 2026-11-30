@@ -60,12 +60,66 @@ Use the returned village UUID for nested records and status changes. `GET /api/v
 ## Architecture
 Layered modular monolith: Express endpoints route to domain operations and Prisma persistence. Core modules: villages, nested village records, auth and geocoding. PostgreSQL foreign keys and unique constraints maintain integrity; Zod validates inputs; audit writes are transactional. The Nominatim provider is isolated in a geocoding module with timeout and 10-minute in-memory cache. Its use is subject to provider usage policy; **production usage should implement an explicit global request throttle (max 1 request/sec for the public service) or switch to a suitable provider**.
 
+### Backend components
+
+Each box inside the API service runs in one Node.js process. Docker Compose exposes the API on port 8000 and connects it to PostgreSQL at `db:5432`. The `pgdata` volume stores the database files.
+
+```mermaid
+flowchart TB
+    Client["API client or Swagger UI"] -->|HTTP| HTTP
+    subgraph API["Qaryati API · Node.js and Express"]
+        HTTP["Middleware and route dispatch"]
+        Core["Authentication, villages, child records and geographic relations"]
+        Lookup["Village name lookup"]
+        Weather["Village weather"]
+        Geo["Geocoding and in-memory cache"]
+        ORM["Prisma Client"]
+        HTTP --> Core
+        HTTP --> Lookup
+        HTTP --> Weather
+        HTTP --> Geo
+        Core --> ORM
+        Lookup --> ORM
+        Weather --> ORM
+    end
+    ORM -->|SQL| DB[(PostgreSQL 15)]
+    Lookup -->|Article search| Wiki["Wikipedia"]
+    Weather -->|Village coordinates| Meteo["Open-Meteo"]
+    Geo -->|Place search on cache miss| OSM["Nominatim"]
+```
+
+### Village lookup by name
+
+```mermaid
+sequenceDiagram
+    actor C as API client
+    participant A as Express lookup route
+    participant D as PostgreSQL via Prisma
+    participant W as Wikipedia
+    C->>A: GET /api/v1/village-info?name=Sebastia
+    A->>A: Validate the village name
+    par Local records
+        A->>D: Match public villages by current or alternative name
+        D-->>A: Village details, landmarks and population records
+    and External articles
+        A->>W: Search in Arabic or English
+        W-->>A: Article results or provider failure
+    end
+    alt Local records or matching articles available
+        A-->>C: 200 with villages, articles and provider availability
+    else Both sources searched and no match
+        A-->>C: 404 Village not found
+    else Wikipedia unavailable and no local record
+        A-->>C: 503 Wikipedia unavailable
+    end
+```
+
 ## Deliberate gaps before course submission
 - Review stronger authorization (the demo JWT role is trusted for token lifetime; changed roles are not rechecked on each request); consider revocation.
 - Improve confidential data redaction for logs, correlation IDs, integration tests with real PostgreSQL, and API-Dog/OpenAPI documentation.
 - Add source conflict resolution and stronger provenance verification, canonical governorate list, near-city geographic links, more detailed heritage/culture modeling, and review workflows.
 - Replace dev schema sync with committed SQL migrations; add automated CI checks, optimized indexes based on query plans, and measured k6 before/after results.
-- Generate the architecture diagram, three ADRs, and team PR evidence; assess privacy/security and service usage policies.
+- Generate three ADRs and team PR evidence; assess privacy/security and service usage policies.
 
 This project is a substantial **working implementation to start from**, not a claim of complete grading compliance or a system verified end-to-end in Docker.
 
