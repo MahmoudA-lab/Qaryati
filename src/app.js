@@ -45,8 +45,10 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // API routes
 app.use('/api/v1/auth', require('./modules/auth'));
+app.use('/api/v1/village-info', require('./modules/village-info'));
 app.use('/api/v1/villages', require('./modules/villages'));
 app.use('/api/v1/villages', require('./modules/geography'));
+app.use('/api/v1/villages', require('./modules/weather'));
 app.use('/api/v1/villages/:villageId', require('./modules/children'));
 app.use('/api/v1/geocode', require('./modules/geocode'));
 
