@@ -1,4 +1,5 @@
-﻿const swaggerJsdoc = require('swagger-jsdoc');
+﻿
+const swaggerJsdoc = require('swagger-jsdoc');
 const path = require('path');
 
 const options = {
@@ -11,7 +12,8 @@ const options = {
     },
     servers: [
       {
-        url: 'http://localhost:8000'
+        url: 'http://localhost:8000',
+        description: 'Local Development Server'
       }
     ],
     components: {

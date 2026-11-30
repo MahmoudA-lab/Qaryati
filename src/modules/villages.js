@@ -1,4 +1,5 @@
-﻿const express = require('express');
+﻿
+const express = require('express');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { audit } = require('../lib/audit');
@@ -316,7 +317,7 @@ const view = {
  * /api/v1/villages/stats/population:
  *   get:
  *     summary: Get population statistics by governorate
- *     description: Calculates total population using the latest population record for each village.
+ *     description: Calculates total population from the latest year per village. If multiple sources report the same year, the most recently added record is selected; ties are resolved by record ID. Only PUBLISHED and VERIFIED villages are included.
  *     tags: [Villages]
  *     responses:
  *       200:
@@ -502,7 +503,8 @@ router.get('/stats/population', asyncHandler(async (req, res) => {
       SELECT population
       FROM "PopulationRecord"
       WHERE "villageId" = v.id
-      ORDER BY year DESC
+      -- Latest year first; for the same year, select the newest entry consistently.
+      ORDER BY year DESC, "createdAt" DESC, id ASC
       LIMIT 1
     ) p ON TRUE
     WHERE v.status IN ('PUBLISHED', 'VERIFIED')
