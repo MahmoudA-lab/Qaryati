@@ -18,14 +18,20 @@ Docker uses `prisma db push` for demo bootstrap, not versioned migrations. **Bef
 
 ## API endpoints
 
+See the [entity-relationship diagram](docs/ERD.md) for the village records and their relationships.
+
+To look up a village by name, open `/api-docs`, select `GET /api/v1/village-info`, choose **Try it out**, enter **سبسطية**, and select **Execute**. The response lists public Qaryati records with their population history and landmarks, alongside matching Wikipedia summaries and source links. The lookup can return a Wikipedia article even before a village has a public local record.
+
 | Method | Path | Authorization |
 | --- | --- | --- |
 | GET | `/health` | Public |
+| GET | `/api/v1/village-info?name=سبسطية` | Public |
 | POST | `/api/v1/auth/login` | Public |
 | GET | `/api/v1/auth/me` | Any signed-in user |
 | POST | `/api/v1/auth/users` | ADMIN |
 | GET | `/api/v1/villages?page=1&limit=10&search=...&governorate=...&sort=currentNameAr&order=asc` | Public; published/verified |
 | GET | `/api/v1/villages/:id` | Public; published/verified |
+| GET | `/api/v1/villages/:villageId/weather` | Public; published/verified villages with coordinates |
 | GET | `/api/v1/villages/stats/population` | Public, latest record by village |
 | POST | `/api/v1/villages` | ADMIN/EDITOR |
 | PATCH | `/api/v1/villages/:id` | ADMIN/EDITOR; resets status to DRAFT |
@@ -59,7 +65,7 @@ Layered modular monolith: Express endpoints route to domain operations and Prism
 - Improve confidential data redaction for logs, correlation IDs, integration tests with real PostgreSQL, and API-Dog/OpenAPI documentation.
 - Add source conflict resolution and stronger provenance verification, canonical governorate list, near-city geographic links, more detailed heritage/culture modeling, and review workflows.
 - Replace dev schema sync with committed SQL migrations; add automated CI checks, optimized indexes based on query plans, and measured k6 before/after results.
-- Generate required ERD, architecture diagram, three ADRs, and team PR evidence; assess privacy/security and service usage policies.
+- Generate the architecture diagram, three ADRs, and team PR evidence; assess privacy/security and service usage policies.
 
 This project is a substantial **working implementation to start from**, not a claim of complete grading compliance or a system verified end-to-end in Docker.
 
