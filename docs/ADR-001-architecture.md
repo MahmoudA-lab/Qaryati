@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ADR-001 — Modular Monolith with Express
 
 ## Status
@@ -30,3 +31,53 @@ The high-level component diagram is maintained in [`architecture.md`](./architec
 
 ## Revisit this decision when
 Consider extracting a module into a separate service if it develops independent scaling, deployment, availability, or ownership requirements that justify the additional operational complexity.
+=======
+
+# Qaryati System Architecture
+
+```mermaid
+flowchart TB
+    Client["Client / Swagger UI"]
+
+    subgraph API["Express.js REST API"]
+        Middleware["Security & Middleware<br/>Helmet / CORS / Rate Limiting / Morgan"]
+
+        subgraph Modules["Application Modules"]
+            Auth["Authentication"]
+            Villages["Villages"]
+            Info["Village Information"]
+            Geography["Geography"]
+            Weather["Weather"]
+            Geocode["Geocoding"]
+            Children["Village Resources"]
+        end
+    end
+
+    Prisma["Prisma ORM"]
+    DB[("PostgreSQL Database")]
+
+    Nominatim["Nominatim Geocoding API"]
+    OpenMeteo["Open-Meteo Weather API"]
+
+    Client --> Middleware
+    Middleware --> Auth
+    Middleware --> Villages
+    Middleware --> Info
+    Middleware --> Geography
+    Middleware --> Weather
+    Middleware --> Geocode
+    Middleware --> Children
+
+    Auth --> Prisma
+    Villages --> Prisma
+    Info --> Prisma
+    Geography --> Prisma
+    Weather --> Prisma
+    Children --> Prisma
+
+    Geocode --> Nominatim
+    Weather --> OpenMeteo
+
+    Prisma --> DB
+```
+>>>>>>> origin/fix/qaryati-final-audit
