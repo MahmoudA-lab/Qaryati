@@ -1,3 +1,4 @@
+
 const request = require('supertest');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -203,7 +204,7 @@ describe('Villages API', () => {
           SELECT population
           FROM "PopulationRecord"
           WHERE "villageId" = v.id
-          ORDER BY year DESC
+          ORDER BY year DESC, "createdAt" DESC, id ASC
           LIMIT 1
         ) latest ON TRUE
         WHERE v.status IN ('PUBLISHED', 'VERIFIED')
@@ -218,6 +219,63 @@ describe('Villages API', () => {
 
       expect(nablus.total_population).toBe(3500);
       expect(nablus.total_population).not.toBe(8500);
+    });
+
+    // NEW TEST: Different population sources for the same year
+    test('selects the newest record when sources share the same year', async () => {
+      const beforeResponse = await request(app)
+        .get('/api/v1/villages/stats/population');
+
+      expect(beforeResponse.status).toBe(200);
+
+      const beforeTotal = beforeResponse.body.data.find(
+        item => item.governorate === 'Nablus'
+      )?.total_population ?? 0;
+
+      const village = await createVillage('stats-conflict', 'PUBLISHED');
+
+      await prisma.populationRecord.createMany({
+        data: [
+          {
+            villageId: village.id,
+            year: 2024,
+            population: 900,
+            source: 'Older year',
+            createdAt: new Date('2026-11-25T10:00:00Z')
+          },
+          {
+            villageId: village.id,
+            year: 2025,
+            population: 1200,
+            source: 'Source A',
+            createdAt: new Date('2026-11-20T10:00:00Z')
+          },
+          {
+            villageId: village.id,
+            year: 2025,
+            population: 1500,
+            source: 'Source B',
+            createdAt: new Date('2026-11-22T10:00:00Z')
+          }
+        ]
+      });
+
+      const response = await request(app)
+        .get('/api/v1/villages/stats/population');
+
+      expect(response.status).toBe(200);
+
+      const afterTotal = response.body.data.find(
+        item => item.governorate === 'Nablus'
+      )?.total_population;
+
+      expect(afterTotal - beforeTotal).toBe(1500);
+
+      const records = await prisma.populationRecord.count({
+        where: { villageId: village.id }
+      });
+
+      expect(records).toBe(3);
     });
 
     test('returns an array in the response', async () => {
