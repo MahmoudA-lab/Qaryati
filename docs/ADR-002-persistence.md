@@ -1,7 +1,7 @@
 # ADR-002 — PostgreSQL + Prisma
 
 ## Status
-Proposed
+Implemented in the current source (team approval status not recorded)
 
 ## Context
 Qaryati stores structured village information and related records. The data has relationships and integrity requirements, including village ownership of related records, unique constraints, and geographic relations between villages.
