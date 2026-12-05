@@ -1,5 +1,4 @@
-﻿
-require('dotenv').config();
+﻿require('dotenv').config();
 
 const crypto = require('node:crypto');
 const express = require('express');
@@ -34,21 +33,53 @@ app.use((req, res, next) => {
   next();
 });
 
-// JSON body parser
-app.use(express.json({ limit: '256kb' }));
-
-// Rate limiting
-app.use(rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 200,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false
-}));
-
 // Logging with Request ID
+// Placed before rate limiting to capture rejected requests.
 morgan.token('request-id', (req) => req.requestId);
 
 app.use(morgan(':request-id :method :url :status :response-time ms'));
+
+// JSON body parser
+app.use(express.json({ limit: '256kb' }));
+
+// Configurable rate limiting
+function positiveInteger(value, fallback) {
+  const number = Number(value);
+
+  return Number.isSafeInteger(number) && number > 0
+    ? number
+    : fallback;
+}
+
+// Shared rate limiter factory
+function createRateLimiter(limit) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+
+    handler: (req, res) => {
+      res.status(429).json({
+        error: {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message: 'Too many requests. Please try again later.'
+        },
+        requestId: req.requestId
+      });
+    }
+  });
+}
+
+// General API protection
+app.use(createRateLimiter(
+  positiveInteger(process.env.RATE_LIMIT_MAX, 600)
+));
+
+// Additional protection against brute-force login attempts
+app.use('/api/v1/auth/login', createRateLimiter(
+  positiveInteger(process.env.AUTH_RATE_LIMIT_MAX, 20)
+));
 
 // Health check
 app.get('/health', (req, res) => {

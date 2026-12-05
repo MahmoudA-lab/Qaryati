@@ -69,3 +69,18 @@ docker compose stop
 ```
 
 Do not use `docker compose down -v` unless you intentionally want to delete the local PostgreSQL data volume.
+
+## Recorded verification — 5 December 2026
+
+Developer-provided terminal output and screenshots establish the following local results:
+
+| Check | Result |
+|---|---|
+| Docker startup and PostgreSQL health | Passed |
+| Health endpoint | HTTP 200, version v1 |
+| Jest/Supertest | 8 suites, 110 tests passed; 3.316 seconds in the reported frontend-integrated run |
+| Frontend homepage | Displayed |
+| Administrator authentication and dashboard | Displayed after correcting login details |
+| Village details and map | Displayed; related-resource API requests returned HTTP 200 |
+
+Other checklist items remain to be individually confirmed; no independent browser automation or fresh-database test is claimed.

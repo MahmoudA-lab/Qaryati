@@ -23,9 +23,9 @@ Arabic-first RTL React + TypeScript frontend for the existing Qaryati Express AP
    npm run dev
    ```
 
-4. Open http://localhost:5173. Vite proxies `/api`, `/api-docs`, and `/health` requests to `http://localhost:8000`.
+4. Open http://localhost:5173. Vite proxies `/api` and `/health` requests to `http://localhost:8000`.
 
-If your backend uses a different port, create `frontend/.env.local` and set `VITE_PROXY_TARGET`, for example `http://localhost:8001`.
+For Swagger during Vite development, open the backend directly at http://localhost:8000/api-docs/. If the backend uses a different port, set `VITE_PROXY_TARGET` in the shell environment before running Vite (for example, in PowerShell: `$env:VITE_PROXY_TARGET = "http://localhost:8001"`).
 
 ## Full Docker Compose
 

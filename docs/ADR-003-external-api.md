@@ -1,7 +1,7 @@
 # ADR-003 — Isolate External Geocoding
 
 ## Status
-Proposed
+Implemented in the current source (team approval status not recorded)
 
 ## Context
 Qaryati provides geocoding functionality by sending a location query to an external provider and returning a normalized place name and coordinates.
