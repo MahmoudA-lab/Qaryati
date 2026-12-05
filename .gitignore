@@ -6,3 +6,6 @@ coverage/
 
 # Local database backup
 qaryati_backup.sql
+
+frontend/dist/
+*.tsbuildinfo

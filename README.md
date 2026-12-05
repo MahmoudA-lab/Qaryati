@@ -79,3 +79,33 @@ The API supports undirected relationships between villages. Each pair is stored 
 - `DELETE /api/v1/villages/:villageId/relations/:relationId` — delete a relationship (ADMIN only).
 
 Creation, update, and deletion write audit log entries. The database migration is `20261126000000_add_village_relations`.
+
+
+## Web frontend
+
+Qaryati now includes an Arabic-first React + TypeScript frontend in `frontend/`.
+
+### Run the complete stack with Docker
+
+Set `JWT_SECRET` in the root `.env` file (do not commit `.env`), then run:
+
+```powershell
+docker compose up -d --build
+```
+
+Open the web application at http://localhost:3000. The frontend container serves the built website and proxies `/api`, `/health`, and `/api-docs` to the existing Express API container. PostgreSQL remains the same database service and is accessed only by the backend through Prisma.
+
+### Run frontend separately during development
+
+```powershell
+docker compose up -d db api
+cd frontend
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173. Vite proxies API requests to http://localhost:8000 by default.
+
+See `frontend/README.md` for details. The frontend does not add or seed sample village records.
+
+For the full manual verification checklist, see [`FRONTEND_TESTING.md`](FRONTEND_TESTING.md).
